@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GLYPHROT — font converter</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Special+Elite&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0b08;
+    --bg2: #131008;
+    --paper: #1a1610;
+    --ink: #e8dfc8;
+    --ink-dim: #7a7060;
+    --accent: #c9a84c;
+    --accent2: #8b3a3a;
+    --scratch: #2a2418;
+    --glow: rgba(201,168,76,0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Courier Prime', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
+
+  /* grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 999;
+    opacity: 0.6;
+  }
+
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 48px 24px 80px;
+  }
+
+  /* header */
+  .header {
+    margin-bottom: 48px;
+    position: relative;
+  }
+
+  .header::before {
+    content: '/// UNICODE STYLE ENGINE ///';
+    display: block;
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: var(--ink-dim);
+    margin-bottom: 8px;
+  }
+
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(56px, 10vw, 96px);
+    letter-spacing: 8px;
+    line-height: 0.9;
+    color: var(--ink);
+    position: relative;
+    display: inline-block;
+  }
+
+  h1 span {
+    color: var(--accent);
+  }
+
+  h1::after {
+    content: '';
+    display: block;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+    margin-top: 12px;
+    width: 120%;
+  }
+
+  .subtitle {
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--ink-dim);
+    margin-top: 10px;
+    text-transform: uppercase;
+  }
+
+  /* scratch lines decoration */
+  .scratch-line {
+    height: 1px;
+    background: repeating-linear-gradient(90deg, var(--scratch) 0px, var(--scratch) 3px, transparent 3px, transparent 8px);
+    margin: 32px 0;
+    opacity: 0.6;
+  }
+
+  /* input area */
+  .input-section {
+    position: relative;
+    margin-bottom: 40px;
+  }
+
+  .input-label {
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    display: block;
+  }
+
+  textarea {
+    width: 100%;
+    background: var(--paper);
+    border: 1px solid var(--scratch);
+    border-left: 3px solid var(--accent);
+    color: var(--ink);
+    font-family: 'Courier Prime', monospace;
+    font-size: 18px;
+    padding: 20px;
+    resize: none;
+    outline: none;
+    line-height: 1.6;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    min-height: 90px;
+  }
+
+  textarea::placeholder {
+    color: var(--ink-dim);
+    font-style: italic;
+  }
+
+  textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 20px var(--glow), inset 0 0 10px rgba(0,0,0,0.3);
+  }
+
+  /* style grid */
+  .styles-label {
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: block;
+  }
+
+  .styles-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 10px;
+    margin-bottom: 40px;
+  }
+
+  .style-card {
+    background: var(--paper);
+    border: 1px solid var(--scratch);
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: all 0.15s;
+    position: relative;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  .style-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--scratch);
+    transition: background 0.15s;
+  }
+
+  .style-card:hover {
+    border-color: var(--accent);
+    background: #1f1c14;
+    transform: translateX(2px);
+  }
+
+  .style-card:hover::before {
+    background: var(--accent);
+  }
+
+  .style-card.active {
+    border-color: var(--accent);
+    background: #211e14;
+    box-shadow: 0 0 16px var(--glow);
+  }
+
+  .style-card.active::before {
+    background: var(--accent);
+  }
+
+  .style-name {
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--ink-dim);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .style-preview {
+    font-size: 16px;
+    color: var(--ink);
+    line-height: 1.3;
+    word-break: break-all;
+  }
+
+  /* output */
+  .output-section {
+    position: relative;
+  }
+
+  .output-label {
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .output-box {
+    background: var(--paper);
+    border: 1px solid var(--scratch);
+    border-left: 3px solid var(--accent2);
+    padding: 20px;
+    font-size: 22px;
+    min-height: 70px;
+    word-break: break-all;
+    line-height: 1.6;
+    color: var(--ink);
+    letter-spacing: 1px;
+    position: relative;
+  }
+
+  .output-box.empty {
+    color: var(--ink-dim);
+    font-style: italic;
+    font-size: 14px;
+  }
+
+  .copy-btn {
+    background: none;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: 'Courier Prime', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    padding: 6px 14px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.15s;
+  }
+
+  .copy-btn:hover {
+    background: var(--accent);
+    color: var(--bg);
+  }
+
+  .copy-btn.copied {
+    background: var(--accent);
+    color: var(--bg);
+  }
+
+  /* all styles output */
+  .all-section {
+    margin-top: 40px;
+  }
+
+  .all-grid {
+    display: grid;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .all-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--paper);
+    border: 1px solid var(--scratch);
+    padding: 12px 16px;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+
+  .all-row:hover {
+    border-color: var(--accent);
+    background: #1f1c14;
+  }
+
+  .all-row:hover .row-copy {
+    opacity: 1;
+  }
+
+  .all-row-name {
+    font-size: 9px;
+    letter-spacing: 3px;
+    color: var(--ink-dim);
+    text-transform: uppercase;
+    width: 110px;
+    flex-shrink: 0;
+  }
+
+  .all-row-text {
+    flex: 1;
+    font-size: 15px;
+    color: var(--ink);
+    word-break: break-all;
+  }
+
+  .row-copy {
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    opacity: 0;
+    transition: opacity 0.12s;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--accent);
+    color: var(--bg);
+    font-family: 'Courier Prime', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    padding: 10px 24px;
+    text-transform: uppercase;
+    opacity: 0;
+    transition: all 0.2s;
+    pointer-events: none;
+    z-index: 1000;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* decorative corner */
+  .corner-mark {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--scratch);
+    text-transform: uppercase;
+    writing-mode: vertical-rl;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>GLYPH<span>ROT</span></h1>
+    <p class="subtitle">unicode style converter — copy anywhere, works everywhere</p>
+  </div>
+
+  <div class="scratch-line"></div>
+
+  <div class="input-section">
+    <label class="input-label">// your text</label>
+    <textarea id="input" placeholder="type something here..." rows="3" spellcheck="false"></textarea>
+  </div>
+
+  <span class="styles-label">// pick a style</span>
+  <div class="styles-grid" id="stylesGrid"></div>
+
+  <div class="output-section">
+    <div class="output-label">
+      <span>// output</span>
+      <button class="copy-btn" id="copyBtn" onclick="copyOutput()">copy</button>
+    </div>
+    <div class="output-box empty" id="output">start typing above...</div>
+  </div>
+
+  <div class="all-section" id="allSection" style="display:none">
+    <span class="styles-label">// all styles at once</span>
+    <div class="all-grid" id="allGrid"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast">copied!</div>
+<div class="corner-mark">glyphrot v1.0</div>
+
+<script>
+const styles = [
+  { name: "script",       fn: t => conv(t, '𝒶𝒷𝒸𝒹𝑒𝒻𝑔𝒽𝒾𝒿𝓀𝓁𝓂𝓃𝑜𝓅𝓆𝓇𝓈𝓉𝓊𝓋𝓌𝓍𝓎𝓏', '𝒜𝐵𝒞𝒟𝐸𝐹𝒢𝐻𝐼𝒥𝒦𝐿𝑀𝒩𝒪𝒫𝒬𝑅𝒮𝒯𝒰𝒱𝒲𝒳𝒴𝒵') },
+  { name: "bold script",  fn: t => conv(t, '𝓪𝓫𝓬𝓭𝓮𝓯𝓰𝓱𝓲𝓳𝓴𝓵𝓶𝓷𝓸𝓹𝓺𝓻𝓼𝓽𝓾𝓿𝔀𝔁𝔂𝔃', '𝓐𝓑𝓒𝓓𝓔𝓕𝓖𝓗𝓘𝓙𝓚𝓛𝓜𝓝𝓞𝓟𝓠𝓡𝓢𝓣𝓤𝓥𝓦𝓧𝓨𝓩') },
+  { name: "fraktur",      fn: t => conv(t, '𝔞𝔟𝔠𝔡𝔢𝔣𝔤𝔥𝔦𝔧𝔨𝔩𝔪𝔫𝔬𝔭𝔮𝔯𝔰𝔱𝔲𝔳𝔴𝔵𝔶𝔷', '𝔄𝔅ℭ𝔇𝔈𝔉𝔊ℌℑ𝔍𝔎𝔏𝔐𝔑𝔒𝔓𝔔ℜ𝔖𝔗𝔘𝔙𝔚𝔛𝔜ℨ') },
+  { name: "bold fraktur", fn: t => conv(t, '𝖆𝖇𝖈𝖉𝖊𝖋𝖌𝖍𝖎𝖏𝖐𝖑𝖒𝖓𝖔𝖕𝖖𝖗𝖘𝖙𝖚𝖛𝖜𝖝𝖞𝖟', '𝕬𝕭𝕮𝕯𝕰𝕱𝕲𝕳𝕴𝕵𝕶𝕷𝕸𝕹𝕺𝕻𝕼𝕽𝕾𝕿𝖀𝖁𝖂𝖃𝖄𝖅') },
+  { name: "double struck", fn: t => conv(t, '𝕒𝕓𝕔𝕕𝕖𝕗𝕘𝕙𝕚𝕛𝕜𝕝𝕞𝕟𝕠𝕡𝕢𝕣𝕤𝕥𝕦𝕧𝕨𝕩𝕪𝕫', '𝔸𝔹ℂ𝔻𝔼𝔽𝔾ℍ𝕀𝕁𝕂𝕃𝕄ℕ𝕆ℙℚℝ𝕊𝕋𝕌𝕍𝕎𝕏𝕐ℤ') },
+  { name: "sans bold",    fn: t => conv(t, '𝗮𝗯𝗰𝗱𝗲𝗳𝗴𝗵𝗶𝗷𝗸𝗹𝗺𝗻𝗼𝗽𝗾𝗿𝘀𝘁𝘂𝘃𝘄𝘅𝘆𝘇', '𝗔𝗕𝗖𝗗𝗘𝗙𝗚𝗛𝗜𝗝𝗞𝗟𝗠𝗡𝗢𝗣𝗤𝗥𝗦𝗧𝗨𝗩𝗪𝗫𝗬𝗭') },
+  { name: "italic",       fn: t => conv(t, '𝘢𝘣𝘤𝘥𝘦𝘧𝘨𝘩𝘪𝘫𝘬𝘭𝘮𝘯𝘰𝘱𝘲𝘳𝘴𝘵𝘶𝘷𝘸𝘹𝘺𝘻', '𝘈𝘉𝘊𝘋𝘌𝘍𝘎𝘏𝘐𝘑𝘒𝘓𝘔𝘕𝘖𝘗𝘘𝘙𝘚𝘛𝘜𝘝𝘞𝘟𝘠𝘡') },
+  { name: "bold italic",  fn: t => conv(t, '𝙖𝙗𝙘𝙙𝙚𝙛𝙜𝙝𝙞𝙟𝙠𝙡𝙢𝙣𝙤𝙥𝙦𝙧𝙨𝙩𝙪𝙫𝙬𝙭𝙮𝙯', '𝘼𝘽𝘾𝘿𝙀𝙁𝙂𝙃𝙄𝙅𝙆𝙇𝙈𝙉𝙊𝙋𝙌𝙍𝙎𝙏𝙐𝙑𝙒𝙓𝙔𝙕') },
+  { name: "monospace",    fn: t => conv(t, '𝚊𝚋𝚌𝚍𝚎𝚏𝚐𝚑𝚒𝚓𝚔𝚕𝚖𝚗𝚘𝚙𝚚𝚛𝚜𝚝𝚞𝚟𝚠𝚡𝚢𝚣', '𝙰𝙱𝙲𝙳𝙴𝙵𝙶𝙷𝙸𝙹𝙺𝙻𝙼𝙽𝙾𝙿𝚀𝚁𝚂𝚃𝚄𝚅𝚆𝚇𝚈𝚉') },
+  { name: "wide",         fn: t => [...t].map(c => c === ' ' ? '　' : (c.charCodeAt(0) >= 33 && c.charCodeAt(0) <= 126 ? String.fromCharCode(c.charCodeAt(0) + 65248) : c)).join('') },
+  { name: "circled",      fn: t => conv(t, 'ⓐⓑⓒⓓⓔⓕⓖⓗⓘⓙⓚⓛⓜⓝⓞⓟⓠⓡⓢⓣⓤⓥⓦⓧⓨⓩ', 'ⒶⒷⒸⒹⒺⒻⒼⒽⒾⒿⓀⓁⓂⓃⓄⓅⓆⓇⓈⓉⓊⓋⓌⓍⓎⓏ') },
+  { name: "squared",      fn: t => conv(t, '🄰🄱🄲🄳🄴🄵🄶🄷🄸🄹🄺🄻🄼🄽🄾🄿🅀🅁🅂🅃🅄🅅🅆🅇🅈🅉'.split(''), '🄰🄱🄲🄳🄴🄵🄶🄷🄸🄹🄺🄻🄼🄽🄾🄿🅀🅁🅂🅃🅄🅅🅆🅇🅈🅉'.split(''), true) },
+  { name: "upside down",  fn: t => upsideDown(t) },
+  { name: "strikethrough",fn: t => [...t].map(c => c + '̶').join('') },
+  { name: "zalgo light",  fn: t => zalgo(t, 1) },
+  { name: "zalgo heavy",  fn: t => zalgo(t, 3) },
+];
+
+function conv(text, lower, upper, isArr = false) {
+  const lo = isArr ? lower : [...lower];
+  const up = isArr ? upper : [...upper];
+  return [...text].map(c => {
+    const li = 'abcdefghijklmnopqrstuvwxyz'.indexOf(c);
+    if (li !== -1) return lo[li];
+    const ui = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.indexOf(c);
+    if (ui !== -1) return up[ui];
+    return c;
+  }).join('');
+}
+
+function upsideDown(text) {
+  const map = {a:'ɐ',b:'q',c:'ɔ',d:'p',e:'ǝ',f:'ɟ',g:'ƃ',h:'ɥ',i:'ᴉ',j:'ɾ',k:'ʞ',l:'l',m:'ɯ',n:'u',o:'o',p:'d',q:'b',r:'ɹ',s:'s',t:'ʇ',u:'n',v:'ʌ',w:'ʍ',x:'x',y:'ʎ',z:'z',A:'∀',B:'ᗺ',C:'Ɔ',D:'ᗡ',E:'Ǝ',F:'Ⅎ',G:'ᓮ',H:'H',I:'I',J:'ɾ',K:'ʞ',L:'˥',M:'W',N:'N',O:'O',P:'Ԁ',Q:'Q',R:'ᴚ',S:'S',T:'┴',U:'∩',V:'Λ',W:'M',X:'X',Y:'⅄',Z:'Z',' ':' '};
+  return [...text].reverse().map(c => map[c] || c).join('');
+}
+
+function zalgo(text, intensity) {
+  const above = ['̍','̎','̄','̅','̿','̑','̆','̐','͒','͗','͑','̇','̈','̊','͂','̓','̈','͊','͋','͌','̃','̂','̌','͐','̀','́','̋','̏','̒','̓','̔','̽','̉','ͣ','ͤ','ͥ','ͦ','ͧ','ͨ','ͩ','ͪ','ͫ','ͬ','ͭ','ͮ','ͯ'];
+  const below = ['̖','̗','̘','̙','̜','̝','̞','̟','̠','̤','̥','̦','̩','̪','̫','̬','̭','̮','̯','̰','̱','̲','̳','̹','̺','̻','̼','ͅ','͇','͈','͉','͍','͎','͓','͔','͕','͖','͙','͚'];
+  return [...text].map(c => {
+    if (c === ' ') return c;
+    let r = c;
+    for (let i = 0; i < intensity; i++) r += above[Math.floor(Math.random() * above.length)];
+    for (let i = 0; i < intensity; i++) r += below[Math.floor(Math.random() * below.length)];
+    return r;
+  }).join('');
+}
+
+let activeStyle = 0;
+const inputEl = document.getElementById('input');
+const outputEl = document.getElementById('output');
+const allSection = document.getElementById('allSection');
+const allGrid = document.getElementById('allGrid');
+
+function buildStyleCards() {
+  const grid = document.getElementById('stylesGrid');
+  styles.forEach((s, i) => {
+    const card = document.createElement('div');
+    card.className = 'style-card' + (i === 0 ? ' active' : '');
+    card.innerHTML = `<div class="style-name">${s.name}</div><div class="style-preview">${s.fn('sample text')}</div>`;
+    card.onclick = () => {
+      document.querySelectorAll('.style-card').forEach(c => c.classList.remove('active'));
+      card.classList.add('active');
+      activeStyle = i;
+      updateOutput();
+    };
+    grid.appendChild(card);
+  });
+}
+
+function updateOutput() {
+  const text = inputEl.value;
+  if (!text.trim()) {
+    outputEl.textContent = 'start typing above...';
+    outputEl.classList.add('empty');
+    allSection.style.display = 'none';
+    return;
+  }
+  const converted = styles[activeStyle].fn(text);
+  outputEl.textContent = converted;
+  outputEl.classList.remove('empty');
+
+  // update all grid
+  allSection.style.display = 'block';
+  allGrid.innerHTML = '';
+  styles.forEach(s => {
+    const row = document.createElement('div');
+    row.className = 'all-row';
+    const result = s.fn(text);
+    row.innerHTML = `<span class="all-row-name">${s.name}</span><span class="all-row-text">${result}</span><span class="row-copy">copy</span>`;
+    row.onclick = () => { navigator.clipboard.writeText(result); showToast(); };
+    allGrid.appendChild(row);
+  });
+}
+
+function copyOutput() {
+  const text = outputEl.textContent;
+  if (!text || text === 'start typing above...') return;
+  navigator.clipboard.writeText(text);
+  const btn = document.getElementById('copyBtn');
+  btn.textContent = 'copied!';
+  btn.classList.add('copied');
+  setTimeout(() => { btn.textContent = 'copy'; btn.classList.remove('copied'); }, 1500);
+  showToast();
+}
+
+function showToast() {
+  const toast = document.getElementById('toast');
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 1800);
+}
+
+inputEl.addEventListener('input', updateOutput);
+
+buildStyleCards();
+</script>
+</body>
+</html>
